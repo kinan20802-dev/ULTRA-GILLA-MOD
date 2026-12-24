@@ -1,0 +1,70 @@
+package com.gilla.tricker;
+
+import android.os.Bundle;
+import android.app.Activity;
+import android.view.View;
+import android.widget.Button;
+import android.widget.TextView;
+import android.widget.Toast;
+import java.io.DataOutputStream;
+import java.io.IOException;
+
+public class MainActivity extends Activity {
+    
+    // Credit Text
+    private static final String CREDIT = "Made by\nhttps://discord.gg/cEQnvdUwV";
+
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        
+        // Simple layout setup
+        setContentView(R.layout.activity_main); 
+        
+        TextView creditText = findViewById(R.id.txtCredit);
+        if(creditText != null) {
+            creditText.setText(CREDIT);
+        }
+
+        Button btnTemp = findViewById(R.id.btnTemp);
+        Button btnPerm = findViewById(R.id.btnPerm);
+
+        btnTemp.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                executeCommand("set_date_3days");
+                Toast.makeText(MainActivity.this, "Time Faked (+3 Days)\nMade by https://discord.gg/cEQnvdUwV", Toast.LENGTH_LONG).show();
+            }
+        });
+
+        btnPerm.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                executeCommand("delete_account");
+                Toast.makeText(MainActivity.this, "Account Deleted\nMade by https://discord.gg/cEQnvdUwV", Toast.LENGTH_LONG).show();
+            }
+        });
+    }
+
+    private void executeCommand(String action) {
+        try {
+            Process process = Runtime.getRuntime().exec("su");
+            DataOutputStream os = new DataOutputStream(process.getOutputStream());
+
+            if (action.equals("set_date_3days")) {
+                os.writeBytes("date -s \"$(date -d '+3 days' +%Y-%m-%d %H:%M:%S)\"\n");
+                os.writeBytes("settings put global auto_time 0\n");
+            } else if (action.equals("delete_account")) {
+                // Auto-detect package name or use default
+                os.writeBytes("pm clear com.gilla.game\n"); 
+                os.writeBytes("rm -rf /data/data/com.gilla.game/cache/*\n");
+            }
+            
+            os.writeBytes("exit\n");
+            os.flush();
+            process.waitFor();
+        } catch (Exception e) {
+            Toast.makeText(this, "Error: " + e.getMessage(), Toast.LENGTH_LONG).show();
+        }
+    }
+}
